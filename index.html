@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- connect-src 'none': 파일 내용은 서버로 보내지 않습니다. img-src의 goatcounter.com은 방문·클릭 수를 세는 데만 씁니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data: https://beerueb.goatcounter.com; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>매출모으기 - 스마트스토어·쿠팡 부가세 신고용 매출을 월별·결제수단별로 집계</title>
+<meta name="description" content="스마트스토어, 쿠팡에서 받은 부가세 신고용 매출 엑셀을 월별, 결제수단별(신용카드·현금영수증·기타)로 더해 드립니다. 세액은 계산하지 않습니다. 파일은 내 컴퓨터 안에서만 처리됩니다.">
+<style>
+:root{--ink:#1c2430;--sub:#566173;--line:#d5dbe3;--bg:#f3f5f7;--card:#fff;--main:#1557b0;--main-d:#0f4389;--ok:#17693a;--ok-bg:#e8f5ec;--warn:#7a4b00;--warn-bg:#fff4d9;--bad:#a8231c;--bad-bg:#fdeceb}
+a{color:var(--main)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px}
+h2{font-size:20px;margin:0 0 6px}
+h3{font-size:16px;margin:0}
+p{margin:0 0 10px}
+.sub,.hint{color:var(--sub)}
+.hint{font-size:14px}
+.brand{font-weight:700;color:var(--main);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:18px}
+.privacy{margin-top:16px;padding:10px 14px;background:var(--ok-bg);color:var(--ok);border-radius:8px}
+.drop{display:block;border:2px dashed #9aa8ba;border-radius:10px;padding:30px 16px;text-align:center;cursor:pointer;margin-top:12px}
+.drop:hover,.drop.over{border-color:var(--main);background:#f0f5fc}
+.drop:focus-within,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8db7ee;outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer}
+button.main,.btn.main{background:var(--main);border-color:var(--main);color:#fff}
+button.main:hover{background:var(--main-d)}
+button:disabled{background:#c5ccd6;border-color:#c5ccd6;color:#4a5361;cursor:not-allowed}
+button.big{font-size:18px;padding:13px 24px;width:100%}
+button.small{font-size:14px;padding:4px 10px}
+.drop .btn{display:inline-block;margin-bottom:8px}
+.file{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px}
+.file.need{border-color:var(--bad)}
+.filehead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;border-radius:5px;padding:2px 8px;background:#e7edf5;color:#2b4261;margin-right:6px}
+.msg{border-radius:8px;padding:10px 14px;margin-top:10px}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.warn{background:var(--warn-bg);color:var(--warn)}.msg.bad{background:var(--bad-bg);color:var(--bad)}
+summary{cursor:pointer;font-weight:600;margin-top:10px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.map label{display:block;font-size:14px;font-weight:600}
+select,input[type=text],input[type=email],input[type=number],input[type=tel]{font:inherit;width:100%;padding:8px 10px;border:1px solid #aeb8c5;border-radius:7px;background:#fff;color:var(--ink);margin-top:3px}
+.miss select{border:2px solid var(--bad);background:var(--bad-bg)}
+.guess select{border:2px solid #b97a0d;background:var(--warn-bg)}
+.map .hint{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.miss .hint{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.grid label{font-size:14px;font-weight:600}
+.scroll{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;white-space:nowrap}
+th{background:#eef1f5;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;background:#f8fafc}
+.check{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+.check input{margin-top:6px}
+ol,ul{margin:6px 0;padding-left:22px}
+footer{margin-top:28px;font-size:14px;color:var(--sub)}
+#tools{margin-bottom:14px}#tools b{color:var(--ink)}#tools li{margin:4px 0}
+@media(max-width:560px){h1{font-size:24px}.card{padding:16px}.wrap{padding-top:20px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.two .drop{padding:22px 14px}
+.next{border-left:5px solid var(--main)}
+td select{min-width:230px;margin:0;padding:5px 8px}
+.dls{display:grid;gap:10px;margin-top:16px}
+h3.gap{margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">매출모으기</div>
+  <h1>부가세 신고용 매출 엑셀을<br>월별·결제수단별로 더해 드려요</h1>
+  <p class="sub">스마트스토어와 쿠팡에서 받은 매출 파일을 올리면 신용카드, 현금영수증, 기타로 나눠 달마다 합산해요. <b>세액은 계산하지 않고 집계만</b> 합니다. 설치와 회원가입이 필요 없습니다.</p>
+  <div class="privacy"><b>매출 자료가 밖으로 나가지 않아요.</b> 파일은 지금 쓰시는 컴퓨터 안에서만 처리되고, 서버로 보내거나 저장하지 않습니다. 창을 닫으면 모두 사라집니다.</div>
+</header>
+<noscript><div class="msg bad">이 페이지는 자바스크립트가 켜져 있어야 작동합니다.</div></noscript>
+<div id="libErr" class="msg bad" hidden>엑셀을 읽는 데 필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 회사 보안 프로그램이 cdn.sheetjs.com을 막는 경우에도 이 안내가 나옵니다.</div>
+
+<main>
+<section class="card">
+  <h2>1. 매출 파일 올리기</h2>
+  <p class="hint">여러 파일을 한꺼번에 올려도 돼요. 같은 기간 자료를 두 번 올리면 매출이 두 배가 되니 주의해 주세요.</p>
+  <div id="errors" role="alert"></div>
+  <label class="drop" id="drop">
+    <span class="btn main">매출 파일 고르기</span><br>또는 여기로 끌어다 놓으세요
+    <span class="hint"><br>xlsx, xls, csv · 여러 개 가능</span>
+    <input type="file" id="file" multiple accept=".xlsx,.xls,.csv">
+  </label>
+  <details><summary>어떤 파일을 올려야 하나요?</summary>
+    <ul class="hint">
+      <li><b>스마트스토어</b>: 스마트스토어센터 [정산관리 → 부가세신고 내역]에서 기간을 정해 내려받은 엑셀</li>
+      <li><b>쿠팡</b>: 쿠팡 윙 [정산] 메뉴에서 '부가세'가 들어간 신고용 매출내역 엑셀. 로켓그로스 자료가 따로 있으면 함께 올려 주세요.</li>
+      <li><b>주문 엑셀이나 정산금(입금액) 파일은 맞지 않아요.</b> 결제수단이 나뉘어 있지 않거나 수수료가 빠진 금액이라 신고용 매출과 다릅니다.</li>
+      <li><b>비밀번호가 걸린 파일</b>: 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 올려 주세요.</li>
+    </ul>
+  </details>
+  <div id="files"></div>
+</section>
+
+<section class="card" id="step2" hidden>
+  <h2>2. 확인하고 내려받기</h2>
+  <div id="result" aria-live="polite"></div>
+</section>
+</main>
+<footer>
+  <nav id="tools" aria-label="다른 무료 도구">
+    <b>함께 쓰는 무료 도구</b>
+    <ul>
+      <li><a href="https://beerueb.github.io/order-merge/" target="_blank" rel="noopener" data-ev="go-order-merge">주문합치기</a>: 스마트스토어·쿠팡 주문을 송장 등록용 엑셀 하나로 합치기</li>
+      <li><a href="https://beerueb.github.io/invoice-split/" target="_blank" rel="noopener" data-ev="go-invoice-split">송장나누기</a>: 택배 송장번호를 쇼핑몰별 발송처리 엑셀로 나누기</li>
+      <li><a href="https://beerueb.github.io/delivery-margin/" target="_blank" rel="noopener" data-ev="go-delivery-margin">배달 실마진 계산기</a>: 배달 한 건 팔면 얼마 남는지 계산하기</li>
+    </ul>
+  </nav>
+  <p>파일에 적힌 금액을 더하기만 하는 도구예요. 세액 계산, 과세·면세 구분, 신고 대행은 하지 않습니다. 신고 전에 판매자센터 화면의 합계와 한 번 더 맞춰 보시고, 신고 방법은 홈택스나 세무사에게 확인해 주세요. 스마트스토어, 쿠팡과 제휴하거나 공식 운영하는 서비스가 아닙니다.</p>
+</footer>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* ===== 운영자 설정 ===== */
+const CONFIG = {
+  // 결과 화면 맨 아래 문의 링크 (크몽 '일별 상품별 매출과 부가세 엑셀로 정리해 드립니다'). ''로 비우면 나오지 않습니다.
+  INQUIRY_URL: 'https://kmong.com/gig/996891',
+  INQUIRY_LABEL: '크몽에서 문의하기'
+};
+const MALLS = {smart:'스마트스토어', coupang:'쿠팡', etc:'그 밖의 판매처'};
+const PAYS = {card:'신용카드', cash:'현금영수증', other:'기타'};
+const PK = Object.keys(PAYS);
+// 열의 쓰임. '-'가 붙은 것은 환불 열이라 부호와 상관없이 뺀다
+const ROLES = {'':'안 씀', date:'날짜(매출 월)', card:'신용카드 매출', 'card-':'신용카드 환불 (빼기)', cash:'현금영수증 매출', 'cash-':'현금영수증 환불 (빼기)',
+  other:'기타 매출', 'other-':'기타 환불 (빼기)', total:'합계 (대조용)', 'total-':'합계 환불 (대조용)', method:'결제수단 이름', amount:'금액 (결제수단 이름과 함께)', kind:'판매·환불 구분'};
+
+/* ===== 공통 도구 (다른 도구와 같은 코드) ===== */
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k==='class') e.className = v;
+    else if (typeof v==='boolean') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x!==null && x!==undefined && x!==false));
+  return e;
+}
+const fmt = n => n.toLocaleString('ko-KR');
+const norm = s => String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+
+/* ===== 셀 읽기 ===== */
+let date1904 = false;
+function cellText(c){
+  if (!c || c.t==='z') return '';
+  if (c.t==='e') return c.w || '#오류';
+  if (c.v===undefined || c.v===null) return c.f ? '#계산안됨' : '';
+  if (c.t==='n') {
+    if (c.z && XLSX.SSF.is_date(c.z)) {
+      const d = XLSX.SSF.parse_date_code(c.v,{date1904});
+      return d ? `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}` : '';
+    }
+    return String(c.v);
+  }
+  return String(c.v).replace(/\s*[\r\n]+\s*/g,' ').trim();
+}
+function sheetRows(ws){
+  const rows = [], merges = ws['!merges'] || [];
+  for (const key in ws) {
+    if (key[0]==='!') continue;
+    const t = cellText(ws[key]);
+    if (!t) continue;
+    const p = XLSX.utils.decode_cell(key);
+    (rows[p.r] || (rows[p.r] = {cells:[]})).cells[p.c] = t;
+  }
+  for (const {s,e} of merges) {
+    const t = rows[s.r] && rows[s.r].cells[s.c];
+    if (!t) continue;
+    // 가로 병합은 두 줄짜리 제목을 읽을 때만 쓴다
+    if (e.c>s.c) { const w = rows[s.r].wide || (rows[s.r].wide = []); for (let c=s.c;c<=e.c;c++) w[c] = t; }
+    // 세로 병합은 아랫줄에 채우되, 금액은 두 번 더해지므로 채우지 않는다
+    if (parseWon(t)===null || parseMonth(t)) for (let i=s.r+1;i<=Math.min(e.r,rows.length-1);i++) if (rows[i] && !rows[i].cells[s.c]) rows[i].cells[s.c] = t;
+  }
+  return rows;
+}
+const EN = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+function parseMonth(s){ // '2026-07' 로 돌려준다. 달을 확실히 알 수 없으면 ''
+  s = String(s).trim().replace(/^'/,'');
+  const both = s.split(/\s*[~∼～]\s*/);
+  if (both.length===2) { const a = parseMonth(both[0]), b = parseMonth(both[1]); return a && a===b ? a : ''; }
+  let y, m, x;
+  if ((x = s.match(/^(20\d\d)\s*[-./년]\s*(\d{1,2})(?!\d)\s*월?\s*(?:[-./]?\s*\d{1,2}\s*[일.]?)?(?:[\sT(].*)?$/))) [,y,m] = x;
+  else if ((x = s.match(/^(20\d\d)(\d\d)(\d\d)?(?:\s.*)?$/))) [,y,m] = x;
+  else if ((x = s.match(/^([a-z]{3})[a-z]*[-\s](?:20)?(\d\d)$/i))) { y = '20'+x[2]; m = EN.indexOf(x[1].toLowerCase())+1; }
+  return y && +m>=1 && +m<=12 ? `${y}-${String(+m).padStart(2,'0')}` : '';
+}
+function parseWon(s){ // 숫자가 아니면 null, 빈칸과 '-'는 0
+  s = String(s===undefined?'':s).replace(/[\s,₩\\￦원]|KRW/g,'').replace(/^'/,'').replace(/[−–△▲]/g,'-');
+  if (s==='' || s==='-') return 0;
+  if (/^\(\d+(\.\d+)?\)$/.test(s)) s = '-'+s.slice(1,-1);
+  return /^[-+]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+}
+const clean = n => Math.round(n*100)/100; // 소수 오차 정리
+const isSum = t => /^[\d년월일]*(총|전체|월)?(합계|총계|소계|누계|계)$/.test(norm(t));
+
+/* ===== 열 알아보기 ===== */
+const SKIP = /수수료|건수|번호|카드사|정산금|세액|공급가|메모|사항|비고|율$/;
+function dateScore(h){
+  if (!/(년월|연월|월|일자|일|일시|날짜|기간|년월일)$/.test(h) || /배송|발송|주문|생성|다운로드/.test(h)) return 0;
+  return /매출/.test(h) ? 4 : /기준|신고/.test(h) ? 3 : /^(년월|연월|월|일자|날짜|기간)$/.test(h) ? 2 : 1;
+}
+function autoRoles(headers){
+  const n = headers.map(norm), roles = headers.map(() => ''), notes = [];
+  n.forEach((h,i) => {
+    if (!h || SKIP.test(h) || /^(총|합계|소계)/.test(h)) return;
+    const hit = [/카드/.test(h)&&'card', /현금|소득공제|지출증빙/.test(h)&&'cash', /기타$|기타(매출|금액|판매|환불|취소|결제)/.test(h)&&'other'].filter(Boolean);
+    if (hit.length===1) roles[i] = hit[0] + (/환불|취소|반품/.test(h) ? '-' : '');
+  });
+  const vague = headers.filter((h,i) => /^cash/.test(roles[i]) && !/영수증|소득|지출/.test(n[i]));
+  if (vague.length) notes.push(`'${vague.join("', '")}' 열은 현금영수증으로 넣었어요. 현금영수증을 발행하지 않은 매출이라면 아래에서 '기타'로 바꿔 주세요.`);
+  const ds = n.map(dateScore), top = Math.max(0,...ds);
+  if (top) {
+    roles[ds.indexOf(top)] = 'date';
+    const c = headers.filter((h,i) => ds[i]>0);
+    if (c.length>1 || top===1) notes.push(`'${headers[ds.indexOf(top)]}' 열을 기준으로 달을 나눴어요.${c.length>1 ? ` 다른 날짜 열(${c.filter(h => h!==headers[ds.indexOf(top)]).join(', ')})을 써야 한다면 아래에서 바꿔 주세요.` : ' 매출 기준일이 맞는지 확인해 주세요.'}`);
+  }
+  const set = (re, role) => { const i = n.findIndex((h,i) => !roles[i] && re.test(h)); if (i>=0) roles[i] = role; return i>=0; };
+  set(/^(매출구분|거래구분|판매구분|거래유형|판매환불구분|구분)$/, 'kind');
+  if (!roles.some(isPay)) { set(/^(결제수단|결제방법|결제수단명|결제유형|결제구분)$/, 'method') && set(/^(매출금액|매출액|결제금액|결제액|판매금액|금액|매출|총매출|총매출금액)$/, 'amount'); }
+  else if (!set(/^(총매출|총매출액|총매출금액|매출합계|합계|합계금액|총합계|총액|매출금액|매출액)$/, 'total')) {
+    n.forEach((h,i) => { if (!roles[i] && /^(합계|총매출)(금액)?(판매|환불|취소)$/.test(h)) roles[i] = /판매$/.test(h) ? 'total' : 'total-'; });
+    if (!roles.includes('total')) n.forEach((h,i) => { if (!roles[i] && /^(과세|면세)(매출)?(금액|액)?$/.test(h)) roles[i] = 'total'; });
+  }
+  return {roles, notes};
+}
+const isPay = r => PK.includes(r.replace('-',''));
+const filled = r => r ? r.cells.filter(Boolean).length : 0;
+function headerAt(rows, i){ // 제목이 두 줄(신용카드 / 판매·환불)이면 이어 붙인다
+  const r = rows[i] || {cells:[]}, next = rows[i+1];
+  const one = {i, rows:1, headers:Array.from(r.cells, h => h||'')};
+  if (!r.wide || !next || filled(next)<2 || next.cells.some(t => t && (parseWon(t)!==null || parseMonth(t)))) return [one];
+  const len = Math.max(r.cells.length, next.cells.length, r.wide.length);
+  const headers = Array.from({length:len}, (_,c) => { const a = r.cells[c]||r.wide[c]||'', b = next.cells[c]||''; return a===b ? a : [a,b].filter(Boolean).join(' '); });
+  return [one, {i, rows:2, headers}];
+}
+function findHeader(rows){
+  let best = {score:0};
+  for (let i=0;i<Math.min(rows.length,20);i++) if (rows[i]) for (const h of headerAt(rows,i)) {
+    const a = autoRoles(h.headers), score = new Set(a.roles.filter(Boolean)).size - (h.rows-1)*.1;
+    if (score>best.score) best = {...h, ...a, score};
+  }
+  if (best.score>=2) return best;
+  const i = Math.max(0, rows.findIndex(r => filled(r)>=2)), h = headerAt(rows,i)[0];
+  return {...h, ...autoRoles(h.headers), score:best.score};
+}
+
+/* ===== 파일 읽기 ===== */
+function hasEncryption(b){ // 암호 걸린 xlsx 안에는 UTF-16 'EncryptedPackage' 이름이 들어 있다
+  const sig = [...'EncryptedPackage'].flatMap(c => [c.charCodeAt(0),0]);
+  outer: for (let i=0;i<=b.length-sig.length;i++) {
+    for (let j=0;j<sig.length;j++) if (b[i+j]!==sig[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+const PW_MSG = '비밀번호가 걸린 파일이에요. 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 다시 올려 주세요.';
+async function readFile(file){
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (!b.length) throw new Error('빈 파일이에요.');
+  const same = files.find(f => f.bytes.length===b.length && f.bytes.every((x,i) => x===b[i]));
+  if (same) throw new Error(`이미 올린 '${same.name}'과 내용이 똑같아 넣지 않았어요.`);
+  const zip = b[0]===0x50 && b[1]===0x4b && b[2]===3 && b[3]===4, cfb = b[0]===0xd0 && b[1]===0xcf;
+  if (cfb && hasEncryption(b)) throw new Error(PW_MSG);
+  let wb;
+  try {
+    if (zip || cfb) wb = XLSX.read(b,{type:'array',cellNF:true});
+    else { // csv, 또는 확장자만 xls인 표 파일
+      let s;
+      try { s = new TextDecoder('utf-8',{fatal:true}).decode(b); }
+      catch { s = new TextDecoder('euc-kr').decode(b); }
+      if (s.includes('\u0000')) throw new Error('binary');
+      wb = XLSX.read(s,{type:'string',raw:true});
+    }
+  } catch(e) {
+    throw new Error(/password|encrypt/i.test(e.message) ? PW_MSG : '엑셀 파일로 읽을 수 없어요. 엑셀에서 열어 xlsx로 다시 저장한 뒤 올려 주세요.');
+  }
+  date1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+  const sheets = wb.SheetNames.map(name => ({name, rows:sheetRows(wb.Sheets[name])})).filter(s => s.rows.some(r => filled(r)>=2));
+  if (!sheets.length) throw new Error('표를 찾지 못했어요. 판매자센터에서 받은 매출 엑셀이 맞는지 확인해 주세요.');
+  sheets.forEach(s => s.head = findHeader(s.rows));
+  const f = {id:++seq, name:file.name, bytes:b, sheets, month:'', monthGuess:false};
+  useSheet(f, sheets.reduce((a,s) => s.head.score>a.head.score ? s : a));
+  const where = norm([file.name, ...wb.SheetNames].join(' ')), heads = f.headers.map(norm).join(' ');
+  f.mall = /쿠팡|coupang|로켓/.test(where) ? 'coupang' : /스마트스토어|네이버|smartstore|naver/.test(where) ? 'smart'
+    : /소득공제|지출증빙/.test(heads) ? 'smart' : /카드판매|카드환불|로켓/.test(heads) ? 'coupang' : '';
+  // 날짜 열이 없으면 파일 이름에서 달을 짐작한다 (한 달만 적혀 있을 때)
+  const inName = [...new Set([...file.name.matchAll(/(20\d\d)\s*[-_.년]?\s*(0[1-9]|1[0-2]|[1-9](?=\s*월))(?!\d)/g)].map(x => `${x[1]}-${x[2].padStart(2,'0')}`))];
+  if (inName.length===1 && !/\d\s*월?\s*[~∼-]\s*\d+\s*월/.test(file.name)) { f.month = inName[0]; f.monthGuess = true; }
+  return f;
+}
+function useSheet(f, s){ f.sheet = s; useHeader(f, s.head); }
+function useHeader(f, h){
+  Object.assign(f, {headerRow:h.i, headerRows:h.rows, headers:h.headers, roles:[...h.roles], notes:h.notes});
+  f.open = todo(f, true).length>0;
+}
+const colsOf = (f,role) => f.roles.flatMap((r,i) => r===role ? [i] : []);
+const isLong = f => !f.roles.some(isPay) && f.roles.includes('method') && f.roles.includes('amount');
+function todo(f, onlyCols){
+  const t = [];
+  if (!onlyCols && !f.mall) t.push('판매처');
+  if (!f.roles.some(isPay) && !isLong(f)) t.push('결제수단 열');
+  if (!f.roles.includes('date') && !(f.month && !onlyCols)) t.push('매출 월');
+  return t;
+}
+
+/* ===== 더하기 ===== */
+const zero = () => ({card:0,cash:0,other:0});
+const total = p => clean(p.card+p.cash+p.other);
+const plus = (a,b) => { for (const k of PK) a[k] = clean(a[k]+b[k]); return a; };
+function payKind(s){
+  const n = norm(s);
+  return /현금영수증|소득공제|지출증빙/.test(n) ? 'cash' : /카드/.test(n) && !/기프트|상품권/.test(n) ? 'card' : 'other';
+}
+function sumFile(f){
+  const long = isLong(f), dc = f.roles.indexOf('date'), kc = f.roles.indexOf('kind'), mc = f.roles.indexOf('method');
+  const pays = long ? colsOf(f,'amount').map(c => ({c,k:'',neg:false})) : f.roles.flatMap((r,c) => isPay(r) ? [{c,k:r.replace('-',''),neg:r.endsWith('-')}] : []);
+  const totals = f.roles.flatMap((r,c) => /^total/.test(r) ? [{c,neg:r.endsWith('-')}] : []);
+  const free = f.headers.flatMap((h,c) => /면세/.test(h) && !/과세/.test(h) ? [c] : []), taxCol = f.headers.findIndex(h => /^(과세유형|과세구분|과면세구분|과세여부|세금유형|과세면세구분)$/.test(norm(h)));
+  const out = {months:new Map(), used:0, lost:[], badCells:[], sums:[], diff:[], others:new Set(), free:false, all:zero()};
+  const body = f.sheet.rows.map((r,i) => ({r,i})).filter(x => x.r && x.i>=f.headerRow+f.headerRows);
+  for (const [at,{r,i}] of body.entries()) {
+    const back = kc>=0 && /환불|취소|반품/.test(r.cells[kc]||'') && !/철회/.test(r.cells[kc]);
+    const p = zero(), broken = [];
+    const num = c => { const v = parseWon(r.cells[c]); if (v===null) { broken.push(`${i+1}행 ${XLSX.utils.encode_col(c)}열 '${r.cells[c]}'`); return 0; } return v; };
+    const method = long ? r.cells[mc]||'' : '';
+    let any = false;
+    for (const {c,k,neg} of pays) { const v = num(c); if (v) any = true; p[k||payKind(method)] += neg||back ? -Math.abs(v) : v; }
+    if (r.cells.some(t => t && isSum(t))) { out.sums.push({p, main:r.cells.some(t => t && /^(총|전체)?(합계|총계|계)$/.test(norm(t)))}); continue; }
+    if (f.headers.every((h,c) => (r.cells[c]||'')===(f.sheet.rows[f.headerRow].cells[c]||''))) continue; // 제목 줄이 되풀이된 것
+    const month = dc>=0 ? parseMonth(r.cells[dc]||'') : f.month;
+    if (!month) { if (any || broken.length) out.lost.push({at:`${i+1}행`, why:r.cells[dc] ? `날짜 '${r.cells[dc]}'` : '날짜 빈칸', n:total(p)}); continue; }
+    // 날짜 열이 없는 파일 맨 끝의 '이름 없는 합계 줄'은 더하지 않는다
+    if (dc<0 && !long && at===body.length-1 && out.used>1 && any && PK.every(k => clean(p[k])===out.all[k])) { out.sums.push({p, main:true}); continue; }
+    out.badCells.push(...broken);
+    if (long && any && !/카드|현금영수증|소득공제|지출증빙/.test(method)) out.others.add(method||'(빈칸)');
+    if (free.some(c => parseWon(r.cells[c])) || (taxCol>=0 && /면세|free/i.test(r.cells[taxCol]||''))) out.free = true;
+    if (totals.length) {
+      const t = clean(totals.reduce((s,{c,neg}) => { const v = parseWon(r.cells[c])||0; return s + (neg||back ? -Math.abs(v) : v); }, 0));
+      if (Math.abs(t-total(p))>=1) out.diff.push({at:`${i+1}행`, gap:clean(t-total(p))});
+    }
+    if (!out.months.has(month)) out.months.set(month, zero());
+    plus(out.months.get(month), p); plus(out.all, p); out.used++;
+  }
+  const main = out.sums.filter(s => s.main);
+  out.sumRow = main.length===1 ? PK.every(k => Math.abs(main[0].p[k]-out.all[k])<1) ? 'same' : 'diff' : '';
+  out.sumP = main.length===1 ? main[0].p : null;
+  return out;
+}
+const mName = m => `${m.slice(0,4)}년 ${+m.slice(5)}월`;
+function between(a, b){
+  const o = []; let [y,m] = a.split('-').map(Number);
+  for (;;) { const k = `${y}-${String(m).padStart(2,'0')}`; o.push(k); if (k>=b || o.length>240) return o; if (++m>12) { m = 1; y++; } }
+}
+function collect(list){
+  const byMonth = new Map(), byMall = new Map(), all = zero(), src = new Map();
+  for (const {f,s} of list) for (const [m,p] of s.months) {
+    if (!byMonth.has(m)) byMonth.set(m, zero()); plus(byMonth.get(m), p);
+    const k = f.mall+'|'+m;
+    if (!byMall.has(k)) byMall.set(k, zero()); plus(byMall.get(k), p);
+    src.set(k, [...(src.get(k)||[]), f.name]); plus(all, p);
+  }
+  const months = [...byMonth.keys()].sort(), malls = Object.keys(MALLS).filter(k => list.some(x => x.f.mall===k));
+  return {byMonth, byMall, all, src, months, malls};
+}
+
+/* ===== 결과 파일 ===== */
+const cols = p => [...PK.map(k => p[k]), total(p)];
+function resultRows(c){
+  const main = [...c.months.map(m => [mName(m), ...cols(c.byMonth.get(m))]), ['합계', ...cols(c.all)]];
+  const mall = c.malls.flatMap(k => {
+    const ms = c.months.filter(m => c.byMall.has(k+'|'+m)), sum = zero();
+    return [...ms.map(m => { const p = c.byMall.get(k+'|'+m); plus(sum,p); return [MALLS[k], mName(m), ...cols(p)]; }), [MALLS[k], '합계', ...cols(sum)]];
+  });
+  return {main, mall};
+}
+const HEAD = ['매출 월', ...Object.values(PAYS), '합계'];
+function buildBook(R){
+  const wb = XLSX.utils.book_new();
+  for (const [name,head,rows] of [['월별 합계',HEAD,R.main],['판매처별',['판매처',...HEAD],R.mall]]) {
+    const ws = XLSX.utils.aoa_to_sheet([head,...rows]);
+    for (const k in ws) if (k[0]!=='!' && ws[k].t==='n') ws[k].z = '#,##0';
+    ws['!cols'] = head.map(() => ({wch:16}));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  }
+  return XLSX.write(wb,{type:'array',bookType:'xlsx'});
+}
+function verify(bytes, R){ // 만든 파일을 다시 열어 화면의 숫자와 같은지 확인한다
+  const wb = XLSX.read(bytes,{type:'array'}), get = n => JSON.stringify(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1}).slice(1));
+  return get('월별 합계')===JSON.stringify(R.main) && get('판매처별')===JSON.stringify(R.mall);
+}
+
+/* ===== 화면 ===== */
+let seq = 0, files = [], errors = [];
+const list = a => a.slice(0,5).join(', ') + (a.length>5 ? ` 외 ${a.length-5}개` : '');
+async function addFiles(fl){
+  errors = [];
+  for (const file of fl) {
+    try { files.push(await readFile(file)); }
+    catch(e) { errors.push(`${file.name}: ${e.message}`); }
+  }
+  render();
+}
+function render(){
+  $('errors').replaceChildren(...errors.map(t => el('div',{class:'msg bad'},t)));
+  $('files').replaceChildren(...files.map(fileCard));
+  $('step2').hidden = !files.length;
+  renderResult();
+}
+const refocus = (f,k) => document.querySelector(`[data-file="${f.id}"] [data-field="${k}"]`)?.focus();
+function fileCard(f){
+  const need = todo(f), body = f.sheet.rows.slice(f.headerRow+f.headerRows), noDate = !f.roles.includes('date'), long = isLong(f);
+  const got = PK.filter(k => f.roles.some(r => r.replace('-','')===k)), none = PK.filter(k => !got.includes(k));
+  const status = need.includes('결제수단 열') ? el('div',{class:'msg bad'},'신용카드, 현금영수증, 기타로 나뉜 금액 열을 찾지 못했어요. 주문 엑셀이나 정산금 파일이 아니라 부가세 신고용 매출 파일인지 확인해 주세요. 맞다면 아래에서 열의 쓰임을 골라 주세요.')
+    : need.length ? el('div',{class:'msg bad'},`골라 주세요: ${need.join(', ')}`)
+    : !long && none.length ? el('div',{class:'msg warn'},`${none.map(k => PAYS[k]).join(', ')} 열은 찾지 못해 0원으로 봅니다. 파일에 있다면 아래에서 골라 주세요.`)
+    : el('div',{class:'msg ok'},'필요한 열을 모두 찾았어요.');
+  const redo = k => { render(); refocus(f,k); };
+  const top = [el('label',{class:f.mall?'':'miss'},'판매처', el('select',{'data-field':'mall',onchange:e => { f.mall = e.target.value; redo('mall'); }},
+    el('option',{value:''},'골라 주세요'), Object.entries(MALLS).map(([k,n]) => el('option',{value:k,selected:k===f.mall},n))))];
+  if (noDate) top.push(el('label',{class:f.month?(f.monthGuess?'guess':''):'miss'},'이 파일의 매출 월 (날짜 열이 없어요)', el('input',{type:'text','data-field':'month',value:f.month,placeholder:'예: 2026-07',onchange:e => { f.month = parseMonth(e.target.value); f.monthGuess = false; redo('month'); }})));
+  if (f.sheets.length>1) top.push(el('label',{},'읽을 시트', el('select',{'data-field':'sheet',onchange:e => { useSheet(f, f.sheets[+e.target.value]); redo('sheet'); }}, f.sheets.map((s,i) => el('option',{value:i,selected:s===f.sheet},s.name)))));
+  const ui = f.headers.map((h,c) => {
+    const ex = body.find(r => r && r.cells[c]);
+    return !h && !ex ? null : el('div',{}, el('label',{},`${XLSX.utils.encode_col(c)}열: ${h||'(이름 없음)'}`,
+      el('select',{'data-field':'c'+c,onchange:e => { const v = e.target.value; if (v==='date') f.roles = f.roles.map(r => r==='date' ? '' : r); f.roles[c] = v; f.notes = []; f.open = true; redo('c'+c); }},
+        Object.entries(ROLES).map(([k,n]) => el('option',{value:k,selected:k===f.roles[c]},n))), el('div',{class:'hint'},`예: ${ex ? ex.cells[c] : '(빈칸)'}`)));
+  });
+  return el('div',{class:'file'+(need.length?' need':''),'data-file':f.id},
+    el('div',{class:'filehead'}, el('h3',{}, el('span',{class:'tag'}, MALLS[f.mall]||'판매처 모름'), f.name),
+      el('button',{class:'small','aria-label':`${f.name} 빼기`,onclick:() => { files = files.filter(x => x!==f); render(); }},'빼기')),
+    status, f.notes.map(t => el('div',{class:'msg warn note'},t)),
+    noDate && f.month && f.monthGuess && el('div',{class:'msg warn'},`날짜 열이 없어 파일 이름을 보고 전부 ${mName(f.month)} 매출로 넣었어요. 맞는지 확인해 주세요.`),
+    f.sheets.filter(s => s!==f.sheet && s.head.score>=2).length>0 && el('div',{class:'msg warn'},`시트가 여러 개예요. 지금은 '${f.sheet.name}' 시트만 더합니다. 다른 시트의 매출도 필요하면 따로 저장해 올려 주세요.`),
+    el('div',{class:'grid'}, top),
+    el('details',{open:f.open,ontoggle:e => { f.open = e.target.open; }}, el('summary',{},'열 연결 확인·바꾸기'),
+      el('div',{class:'map'}, ui, el('div',{}, el('label',{},'열 제목이 있는 줄 번호', el('input',{type:'number',min:1,max:f.sheet.rows.length,value:f.headerRow+1,'data-field':'headerRow',onchange:e => {
+        const v = Math.min(Math.max(1,Math.floor(+e.target.value)||1), f.sheet.rows.length);
+        const h = headerAt(f.sheet.rows, v-1).map(h => ({...h, ...autoRoles(h.headers)})).reduce((a,b) => b.roles.filter(Boolean).length>a.roles.filter(Boolean).length ? b : a);
+        useHeader(f, h); f.open = true; redo('headerRow');
+      }}), el('div',{class:'hint'},'제목 줄을 잘못 찾았을 때 바꾸세요'))))));
+}
+function table(id, heads, rows, nums, lastSum){
+  const td = (c,i) => el('td',{class:nums(i)?'n':''}, typeof c==='number' ? fmt(c) : c);
+  return el('div',{class:'scroll'}, el('table',{id}, el('thead',{}, el('tr',{}, heads.map((h,i) => el('th',{class:nums(i)?'n':''},h)))),
+    el('tbody',{}, rows.map((r,i) => el('tr',{class:lastSum && i===rows.length-1 ? 'sum' : ''}, r.map(td))))));
+}
+function inquiryBox(){
+  return CONFIG.INQUIRY_URL && el('div',{id:'inquiry',style:'margin-top:20px;padding-top:16px;border-top:1px solid var(--line)'},
+    el('h3',{},'일별·상품별 매출까지 엑셀로 정리해 드려요'),
+    el('p',{class:'hint',style:'margin:4px 0 0'},'지금 쓰시는 매출 파일 모양을 기준으로 맞춤 엑셀을 만들어 드립니다. ',
+      el('a',{href:CONFIG.INQUIRY_URL,'data-ev':'inquiry',target:'_blank',rel:'noopener'},CONFIG.INQUIRY_LABEL)));
+}
+function renderResult(){
+  const box = $('result'), stop = (...k) => box.replaceChildren(...k);
+  if (!files.length) return stop();
+  const need = files.filter(f => todo(f).length);
+  if (need.length) return stop(el('div',{class:'msg bad',id:'todo'},`먼저 1번에서 골라 주세요: ${need.map(f => `${f.name} (${todo(f).join(', ')})`).join(' / ')}`));
+  const got = files.map(f => ({f, s:sumFile(f)})), c = collect(got);
+  if (!c.months.length) return stop(el('div',{class:'msg bad',id:'todo'},'더할 매출 줄을 찾지 못했어요. 1번에서 열 제목 줄 번호와 날짜 열을 확인해 주세요.'));
+
+  const kids = [], R = resultRows(c), bytes = buildBook(R);
+  const byFile = got.reduce((a,x) => plus(a,x.s.all), zero());
+  const pass = verify(bytes, R) && PK.every(k => byFile[k]===c.all[k]);
+  const W = (id, t, a) => a.length && kids.push(el('div',{class:'msg warn',id}, el('b',{},t), ' '+list(a)));
+  const each = fn => got.flatMap(({f,s}) => fn(s,f).map(t => `${f.name} ${t}`));
+
+  /* 금액이 달라질 수 있는 것부터 */
+  W('lostWarn','달을 알 수 없어 더하지 않은 줄이 있어요:', each(s => s.lost.map(l => `${l.at} (${l.why}, ${fmt(l.n)}원)`)));
+  W('cellWarn','숫자로 읽지 못해 0원으로 본 칸이 있어요:', each(s => s.badCells));
+  W('sumWarn','파일에 적힌 합계 줄과 더한 금액이 달라요. 열 연결을 확인해 주세요:', each(s => s.sumRow==='diff' ? [`(파일 합계 ${fmt(total(s.sumP))}원 / 더한 금액 ${fmt(total(s.all))}원)`] : []));
+  W('diffWarn','파일의 합계 열과 결제수단별 금액을 더한 값이 다른 줄이 있어요:', each(s => s.diff.map(d => `${d.at} (${fmt(d.gap)}원 차이)`)));
+  W('dupWarn','같은 판매처의 같은 달이 여러 파일에 있어 모두 더했어요. 같은 자료를 두 번 올린 것이라면 하나를 빼 주세요:', [...c.src].filter(([,n]) => n.length>1).map(([k,n]) => { const [a,m] = k.split('|'); return `${MALLS[a]} ${mName(m)} (${n.join(' + ')})`; }));
+  const span = between(c.months[0], c.months[c.months.length-1]);
+  W('gapWarn','매출이 없는 달이 있어요. 빠뜨린 파일이 없는지 확인해 주세요:', c.malls.flatMap(k => span.filter(m => !c.byMall.has(k+'|'+m)).map(m => `${MALLS[k]} ${mName(m)}`)));
+  W('freeWarn','면세 매출이 섞여 있어요. 이 표는 과세와 면세를 나누지 않고 더하니, 신고할 때 따로 나눠 주세요:', got.filter(x => x.s.free).map(x => x.f.name));
+  W('otherNote',"'기타'로 넣은 결제수단이에요:", [...new Set(got.flatMap(x => [...x.s.others]))]);
+  const trouble = kids.filter(Boolean).some(k => ['lostWarn','cellWarn','sumWarn','diffWarn','dupWarn'].includes(k.id));
+
+  kids.push(el('h3',{class:'gap'},'월별 합계 (원)'), table('monthTable', HEAD, R.main, i => i>0, true));
+  kids.push(el('h3',{class:'gap'},'판매처별 (원)'), table('mallTable', ['판매처',...HEAD], R.mall, i => i>1, false));
+  document.createElement('div').append(...kids.filter(Boolean));
+  kids.at(-1).style.maxHeight = 'none'; // 판매처별 줄이 가려지지 않게 모두 펼친다
+  kids.at(-1).querySelectorAll('tbody tr').forEach(r => { if (r.cells[1].textContent==='합계') r.className = 'sum'; });
+  kids.push(el('h3',{class:'gap'},'파일별 확인'), table('fileTable', ['파일','더한 줄','더하지 않은 줄','합계(원)','파일의 합계 줄과 비교'],
+    got.map(({f,s}) => [f.name, s.used, s.lost.length, total(s.all), s.sumRow==='same' ? '같아요' : s.sumRow==='diff' ? '달라요' : '합계 줄 없음']), i => i>0 && i<4, false));
+  kids.push(!pass ? el('div',{class:'msg bad',id:'verdict'},'만든 파일이 화면의 숫자와 맞지 않아 내려받기를 막았어요. 파일을 다시 올려 주세요.')
+    : trouble ? el('div',{class:'msg warn',id:'verdict'},'위의 노란 안내를 먼저 확인해 주세요. 그대로 쓰면 매출이 빠지거나 겹칠 수 있어요.')
+    : el('div',{class:'msg ok',id:'verdict'},'읽은 줄을 모두 더했어요. 만든 엑셀을 다시 열어 화면의 숫자와 같은지 확인했습니다.'));
+  kids.push(el('p',{class:'hint',style:'margin-top:10px'},'파일에 적힌 금액을 그대로 더한 값이에요. 환불은 뺐고, 세액은 계산하지 않았습니다. 판매자센터 화면의 합계와 한 번 더 맞춰 보세요.'));
+  if (pass) kids.push(el('div',{class:'dls'}, el('button',{class:'main big',id:'download','data-ev':'download',onclick:() => {
+    const url = URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a = el('a',{href:url,download:`매출집계_${[...new Set([c.months[0],c.months.at(-1)])].map(m => m.replace('-','')).join('-')}.xlsx`});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }},'집계 엑셀 내려받기')));
+  kids.push(inquiryBox());
+  stop(...kids.filter(Boolean));
+}
+
+if (typeof XLSX==='undefined') { $('libErr').hidden = false; $('file').disabled = true; }
+else {
+  const drop = $('drop');
+  $('file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl); });
+  drop.addEventListener('dragover', () => drop.classList.add('over'));
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+}
+['dragover','drop'].forEach(t => window.addEventListener(t, e => e.preventDefault()));
+</script>
+<!-- 방문·클릭 측정 (다른 도구와 공통). GC_CODE가 비어 있으면 아무것도 보내지 않습니다.
+     직접 고치지 말고 business 폴더의 측정설정.py로 켜고 끄세요. 보안 설정(CSP)도 함께 바뀌어야 합니다. -->
+<script>
+(() => {
+  const GC_CODE = 'beerueb';
+  const TOOL = 'vat-sales';
+  if (!GC_CODE || location.hostname !== 'beerueb.github.io') return; // 내 컴퓨터에서 열면 세지 않음
+  // 보내는 것: 도구 이름, 미리 정한 버튼 이름, 들어온 사이트 주소(도메인만). 파일 내용이나 입력값은 보내지 않는다
+  const send = (path, isEvent) => {
+    try {
+      const q = new URLSearchParams({p: path, rnd: Math.random().toString(36).slice(2)});
+      if (isEvent) q.set('e', 'true');
+      else if (document.referrer) q.set('r', new URL(document.referrer).origin);
+      const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = `https://${GC_CODE}.goatcounter.com/count?${q}`;
+    } catch (e) { /* 측정이 실패해도 도구는 그대로 작동 */ }
+  };
+  send('/' + TOOL + '/');
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-ev]');
+    if (t && !t.disabled) send(TOOL + '-' + t.dataset.ev, true);
+  }, true);
+  document.addEventListener('change', e => {
+    const t = e.target.closest('[data-ev-change]');
+    if (t && !t.dataset.sent) { t.dataset.sent = '1'; send(TOOL + '-' + t.dataset.evChange, true); }
+  }, true);
+  const note = document.createElement('p');
+  note.id = 'meterNote'; note.style.cssText = 'font-size:12px;margin-top:10px;color:var(--sub)';
+  note.textContent = '더 나은 도구를 만들기 위해 방문 수와 버튼 누른 횟수를 GoatCounter로 셉니다. 올린 파일의 내용이나 입력한 값은 보내지 않습니다.';
+  document.getElementById('tools').after(note);
+})();
+</script>
+</body>
+</html>
+
