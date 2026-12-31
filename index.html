@@ -150,7 +150,7 @@ function el(tag, attrs, ...kids){
   return e;
 }
 const fmt = n => n.toLocaleString('ko-KR');
-const norm = s => String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
 
 /* ===== 셀 읽기 ===== */
 let date1904 = false;
@@ -165,7 +165,7 @@ function cellText(c){
     }
     return String(c.v);
   }
-  return String(c.v).replace(/\s*[\r\n]+\s*/g,' ').trim();
+  return String(c.v).normalize('NFC').replace(/\s*[\r\n]+\s*/g,' ').trim();
 }
 function sheetRows(ws){
   const rows = [], merges = ws['!merges'] || [];
